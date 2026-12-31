@@ -14,7 +14,7 @@ export interface BancoSQL {
 
 import { classificar } from '@dragometro/classificacao';
 
-const VERSAO_ATUAL = 4;
+const VERSAO_ATUAL = 5;
 
 /** Esquema da versão 1 (exportado só para os testes de migração). */
 export const ESQUEMA_V1 = `
@@ -88,6 +88,22 @@ export async function migrar(db: BancoSQL): Promise<void> {
         UPDATE itens SET unidade = 'KG'
          WHERE unidade = 'UN' AND quantidade <> CAST(quantidade AS INTEGER)
            AND chave_nota IN (SELECT chave FROM notas WHERE origem = 'foto');`);
+    }
+    if (versao < 5) {
+      // v5: fila de cupons lidos que esperam a consulta na SEFAZ (veja fila.ts).
+      await db.execAsync(`
+        CREATE TABLE pendentes (
+          chave        TEXT PRIMARY KEY NOT NULL,
+          url          TEXT NOT NULL,
+          lido_em      TEXT NOT NULL,
+          tentativas   INTEGER NOT NULL DEFAULT 0,
+          ultimo_erro  TEXT
+        );
+        CREATE TABLE fila_sefaz (
+          id               INTEGER PRIMARY KEY CHECK (id = 1),
+          falhas_seguidas  INTEGER NOT NULL,
+          proxima_em       INTEGER NOT NULL
+        );`);
     }
     await db.execAsync(`PRAGMA user_version = ${VERSAO_ATUAL}`);
   });

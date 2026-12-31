@@ -34,6 +34,7 @@ A explicação completa das fórmulas está em [`docs/metodologia.md`](docs/meto
 Próximos passos:
 
 - [ ] Validar o leitor com cupons reais dos outros estados ([ajude com o seu!](CONTRIBUTING.md))
+- [x] Fila de cupons: lê vários QR Codes seguidos e consulta a SEFAZ aos poucos, com pausas quando ela para de responder
 - [ ] Confirmar em celulares reais o plano B por WebView para a proteção anti-robô do portal da SEFAZ-SP
 - [ ] OCR no próprio celular (hoje roda na API)
 - [ ] Bot no Telegram para enviar a foto do cupom

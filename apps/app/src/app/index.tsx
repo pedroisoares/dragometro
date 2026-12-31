@@ -3,6 +3,7 @@ import { formatarPercentual } from '@dragometro/core';
 import { Link, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFila } from '../lib/FilaSefaz';
 import { reais } from '../lib/formato';
 import { buscarIndice } from '../lib/indices';
 import { useDados } from '../lib/useDados';
@@ -11,7 +12,9 @@ import { cores, espaco } from '../tema';
 export default function Inicio() {
   const [ipca, setIpca] = useState<{ mes: string; valor: number } | null>(null);
   const [erroIpca, setErroIpca] = useState(false);
-  const { dados: notas } = useDados(listarNotas);
+  const { pendentes, salvos } = useFila();
+  // A fila salva cupons em segundo plano: recarrega a cada um.
+  const { dados: notas } = useDados(listarNotas, String(salvos.length));
 
   useEffect(() => {
     buscarIndice('IPCA', 1)
@@ -37,6 +40,17 @@ export default function Inicio() {
           <Text style={estilos.botaoTexto}>Ler QR Code do cupom</Text>
         </Pressable>
       </Link>
+
+      {pendentes.length > 0 && (
+        <Link href="/fila" asChild>
+          <Pressable style={estilos.fila}>
+            <Text style={{ color: cores.texto }}>
+              ⏳ {pendentes.length} {pendentes.length === 1 ? 'cupom esperando' : 'cupons esperando'} a SEFAZ
+            </Text>
+            <Text style={estilos.suave}>Ver a fila ›</Text>
+          </Pressable>
+        </Link>
+      )}
 
       <View style={estilos.cartao}>
         <Text style={estilos.cartaoTitulo}>Suas compras</Text>
@@ -94,6 +108,14 @@ const estilos = StyleSheet.create({
   botao: { backgroundColor: cores.dragao, borderRadius: 12, padding: espaco(2), alignItems: 'center' },
   botaoTexto: { color: cores.fundo, fontWeight: '700', fontSize: 16 },
   cartao: { backgroundColor: cores.cartao, borderRadius: 12, padding: espaco(2), gap: espaco(1) },
+  fila: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderColor: cores.dragao,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: espaco(1.5),
+  },
   cartaoTitulo: { color: cores.texto, fontWeight: '600', fontSize: 16 },
   numero: { color: cores.texto, fontSize: 24, fontWeight: '700' },
   suave: { color: cores.textoSuave, fontSize: 14 },

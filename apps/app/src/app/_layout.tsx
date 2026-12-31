@@ -4,6 +4,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { ErroBanco } from '../lib/ErroBanco';
+import { ProvedorFila } from '../lib/FilaSefaz';
 import { EXPLICACAO, problemaNaWeb } from '../lib/suporteWeb';
 import { cores, espaco } from '../tema';
 
@@ -26,22 +27,25 @@ export default function Layout() {
     <ErroBanco>
       <SQLiteProvider databaseName="dragometro.db" onInit={migrar}>
         <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerStyle: { backgroundColor: cores.fundo },
-            headerTintColor: cores.texto,
-            contentStyle: { backgroundColor: cores.fundo },
-          }}
-        >
-          <Stack.Screen name="index" options={{ title: 'Dragômetro' }} />
-          <Stack.Screen name="ler-cupom" options={{ title: 'Ler cupom fiscal' }} />
-          <Stack.Screen name="compras/index" options={{ title: 'Minhas compras' }} />
-          <Stack.Screen name="compras/[chave]" options={{ title: 'Cupom' }} />
-          <Stack.Screen name="produtos/index" options={{ title: 'Produtos' }} />
-          <Stack.Screen name="produtos/[id]" options={{ title: 'Produto' }} />
-          <Stack.Screen name="inflacao" options={{ title: 'Minha inflação' }} />
-          <Stack.Screen name="chave" options={{ title: 'Cupom sem QR Code' }} />
-        </Stack>
+        <ProvedorFila>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: cores.fundo },
+              headerTintColor: cores.texto,
+              contentStyle: { backgroundColor: cores.fundo },
+            }}
+          >
+            <Stack.Screen name="index" options={{ title: 'Dragômetro' }} />
+            <Stack.Screen name="ler-cupom" options={{ title: 'Ler cupom fiscal' }} />
+            <Stack.Screen name="fila" options={{ title: 'Cupons na fila' }} />
+            <Stack.Screen name="compras/index" options={{ title: 'Minhas compras' }} />
+            <Stack.Screen name="compras/[chave]" options={{ title: 'Cupom' }} />
+            <Stack.Screen name="produtos/index" options={{ title: 'Produtos' }} />
+            <Stack.Screen name="produtos/[id]" options={{ title: 'Produto' }} />
+            <Stack.Screen name="inflacao" options={{ title: 'Minha inflação' }} />
+            <Stack.Screen name="chave" options={{ title: 'Cupom sem QR Code' }} />
+          </Stack>
+        </ProvedorFila>
       </SQLiteProvider>
     </ErroBanco>
   );

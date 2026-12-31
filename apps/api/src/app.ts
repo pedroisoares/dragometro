@@ -1,6 +1,6 @@
 import cors from '@fastify/cors';
 import { subitens, variacaoMensal, variacaoMensalCategoria, type Indice } from '@dragometro/ibge';
-import { chaveDoQrCode, consultarNota } from '@dragometro/sefaz';
+import { chaveDoQrCode, consultarNota, ErroHttpSefaz, ErroSemItens } from '@dragometro/sefaz';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { encerrarOcr, reconhecerTexto } from './ocr';
 
@@ -67,7 +67,9 @@ export async function criarApp({ fetchFn = fetch, logger = false }: OpcoesApp = 
       return await consultarNota(destino.toString(), fetchFn);
     } catch (e) {
       req.log.warn(e);
-      return reply.code(502).send({ erro: e instanceof Error ? e.message : 'Falha ao consultar a SEFAZ' });
+      // `portal`: a SEFAZ respondeu, mas sem a nota (limite, verificação, erro). `rede`: nem chegou lá.
+      const motivo = e instanceof ErroSemItens || e instanceof ErroHttpSefaz ? 'portal' : 'rede';
+      return reply.code(502).send({ erro: e instanceof Error ? e.message : 'Falha ao consultar a SEFAZ', motivo });
     }
   });
 

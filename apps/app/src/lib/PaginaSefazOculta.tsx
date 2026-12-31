@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+import { ErroConsulta } from './consulta';
 
 /**
  * Abre a página da SEFAZ num navegador invisível (WebView) e devolve o HTML.
  *
- * Plano B para portais com verificação anti-robô (como o de SP): um `fetch` simples
- * recebe só a página de verificação, mas o WebView executa o JavaScript dela como
- * um navegador de verdade e chega à página com os itens.
+ * Para portais que exigem JavaScript (como o de SP): um `fetch` simples recebe só uma
+ * página sem itens; o WebView abre a página como qualquer navegador.
  */
 export function PaginaSefazOculta({
   url,
@@ -30,7 +30,7 @@ export function PaginaSefazOculta({
 
   useEffect(() => {
     const t = setTimeout(
-      () => concluir(() => aoFalhar(new Error('A SEFAZ demorou demais para responder. Tente de novo.'))),
+      () => concluir(() => aoFalhar(new ErroConsulta('A SEFAZ demorou demais para responder.', 'portal'))),
       limiteSegundos * 1000,
     );
     return () => clearTimeout(t);
@@ -43,8 +43,8 @@ export function PaginaSefazOculta({
       source={{ uri: url }}
       injectedJavaScript={SCRIPT_ESPERA_ITENS}
       onMessage={(e: WebViewMessageEvent) => concluir(() => aoReceberHtml(e.nativeEvent.data))}
-      onError={(e) => concluir(() => aoFalhar(new Error(`Não foi possível abrir a SEFAZ: ${e.nativeEvent.description}`)))}
-      onHttpError={(e) => concluir(() => aoFalhar(new Error(`SEFAZ respondeu ${e.nativeEvent.statusCode}`)))}
+      onError={(e) => concluir(() => aoFalhar(new ErroConsulta(`Não foi possível abrir a SEFAZ: ${e.nativeEvent.description}`, 'rede')))}
+      onHttpError={(e) => concluir(() => aoFalhar(new ErroConsulta(`SEFAZ respondeu ${e.nativeEvent.statusCode}`, 'portal')))}
     />
   );
 }

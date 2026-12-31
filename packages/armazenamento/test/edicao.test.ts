@@ -221,7 +221,7 @@ describe('migração v4', () => {
         { descricao: 'ALFACE', quantidade: 2, unidade: 'UN', valorUnitario: 3, valorTotal: 6 },
       ],
     });
-    await db.execAsync('PRAGMA user_version = 3');
+    await db.execAsync('DROP TABLE pendentes; DROP TABLE fila_sefaz; PRAGMA user_version = 3');
     await migrar(db);
     const itens = (await detalheNota(db, await chaveDe('2026-11-07T10:00:00')))!.itens;
     expect(itens.map((i) => i.unidade)).toEqual(['KG', 'UN']);

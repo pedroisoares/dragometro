@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFila } from '../../lib/FilaSefaz';
 import { dataCurta, reais } from '../../lib/formato';
 import { useDados } from '../../lib/useDados';
 import { cores, espaco } from '../../tema';
@@ -11,7 +12,8 @@ export default function Compras() {
   const db = useSQLiteContext();
   const [versao, setVersao] = useState(0);
   const [confirmando, setConfirmando] = useState<string | null>(null);
-  const { dados: notas } = useDados(listarNotas, String(versao));
+  const { salvos } = useFila(); // a fila salva cupons em segundo plano: recarrega a cada um
+  const { dados: notas } = useDados(listarNotas, `${versao}|${salvos.length}`);
 
   async function excluir(nota: ResumoNota) {
     if (confirmando !== nota.chave) {
