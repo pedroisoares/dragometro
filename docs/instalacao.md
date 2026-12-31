@@ -160,6 +160,15 @@ O celular e o computador precisam estar **na mesma rede Wi-Fi**.
 
 Toque em **Ler QR Code do cupom**, permita o uso da câmera e aponte para o QR Code no rodapé do cupom fiscal.
 
+Pode ler vários cupons seguidos: cada um entra numa **fila** guardada no aparelho, e o app consulta a SEFAZ aos poucos. O portal parece limitar quantas consultas aceita em pouco tempo, então:
+
+- o app consulta um cupom por vez, com 1 minuto de intervalo;
+- se a SEFAZ parar de responder, a fila espera 30 minutos, depois 1, 2 e 4 horas, e continua sozinha. Não precisa ler o cupom de novo;
+- um cupom já salvo não é consultado outra vez;
+- a fila só anda com o app aberto na tela.
+
+Toque em **cupons na fila** para ver a situação, tentar um cupom na hora, abri-lo no navegador ou removê-lo. Se ele também não abrir no navegador, o problema é o portal; se abrir, [conte para nós](https://github.com/pedroisoares/dragometro/issues). As regras de espera ficam em `packages/armazenamento/src/fila.ts`.
+
 **Cupom sem QR Code (ou com QR Code apagado):** na mesma tela, toque em **"Cupom sem QR Code? Use a foto do cupom"** e fotografe o cupom inteiro, esticado, de cima e com boa luz.
 
 - **Com chave de acesso** (44 números perto do rodapé): o app abre a consulta da SEFAZ já preenchida. Você só digita o captcha e toca em Consultar.

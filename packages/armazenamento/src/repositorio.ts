@@ -3,6 +3,7 @@ import { lerUnidadeCupom, type ItemComprado } from '@dragometro/core';
 import { chaveDeComparacao, maisParecido, somaDosItens } from '@dragometro/foto';
 import { lerChave, type ItemNota, type NotaFiscal } from '@dragometro/sefaz';
 import type { BancoSQL } from './banco';
+import { emTransacao } from './transacao';
 
 /**
  * Identifica "o mesmo produto" entre compras. Por enquanto: o código interno da loja,
@@ -26,7 +27,9 @@ export async function salvarNota(
   const dataEmissao = nota.dataEmissao ?? `${lerChave(nota.chave).anoMes}-01`;
   let resultado: ResultadoSalvar = 'repetida';
 
-  await db.withTransactionAsync(async () => {
+  await emTransacao(db, async () => {
+    // Se o cupom estava na fila da SEFAZ, sai dela junto com a gravação.
+    await db.runAsync('DELETE FROM pendentes WHERE chave = ?', [nota.chave]);
     const { changes } = await db.runAsync(
       `INSERT OR IGNORE INTO notas (chave, uf, cnpj_emitente, nome_emitente, data_emissao, valor_total, lida_em)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -115,7 +118,7 @@ export async function salvarCupomFoto(
   );
   let resultado: ResultadoSalvar = 'repetida';
 
-  await db.withTransactionAsync(async () => {
+  await emTransacao(db, async () => {
     const { changes } = await db.runAsync(
       `INSERT OR IGNORE INTO notas (chave, uf, cnpj_emitente, nome_emitente, data_emissao, valor_total, lida_em, origem)
        VALUES (?, '', ?, ?, ?, ?, ?, 'foto')`,

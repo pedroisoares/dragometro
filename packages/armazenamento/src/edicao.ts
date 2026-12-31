@@ -1,6 +1,7 @@
 import { classificar } from '@dragometro/classificacao';
 import { chaveDeComparacao, contaFecha, maisParecido, semelhanca } from '@dragometro/foto';
 import type { BancoSQL } from './banco';
+import { emTransacao } from './transacao';
 
 /**
  * Correções feitas pela pessoa depois de salvar: descrição de um item e lojas repetidas.
@@ -124,7 +125,7 @@ export async function editarItem(
   const subitem = mudouDescricao ? (classificar(descricao)?.codigo ?? null) : item.subitem;
   let itensAlterados = 1;
 
-  await db.withTransactionAsync(async () => {
+  await emTransacao(db, async () => {
     if (mudouDescricao) {
       const r =
         item.codigo || todasDoProduto
@@ -226,7 +227,7 @@ export async function juntarLojas(db: BancoSQL, lojaA: string, lojaB: string, no
   const [fica, sai] = semCnpj(lojaA) && !semCnpj(lojaB) ? [lojaB, lojaA] : [lojaA, lojaB];
   const nomeLimpo = nome.trim().replace(/\s+/g, ' ');
 
-  await db.withTransactionAsync(async () => {
+  await emTransacao(db, async () => {
     await db.runAsync('UPDATE notas SET cnpj_emitente = ?, nome_emitente = ? WHERE cnpj_emitente IN (?, ?)', [fica, nomeLimpo, fica, sai]);
 
     // Cupons da foto têm a loja na chave ("foto:loja:X|data|número|total"): troca para a

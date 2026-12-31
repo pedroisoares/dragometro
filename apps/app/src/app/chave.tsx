@@ -1,4 +1,4 @@
-import { salvarCupomFoto, salvarNota, type ResultadoSalvar } from '@dragometro/armazenamento';
+import { detalheNota, salvarCupomFoto, salvarNota, type ResultadoSalvar } from '@dragometro/armazenamento';
 import { lerCupomDoTexto, type CupomFoto } from '@dragometro/foto';
 import {
   chaveValida,
@@ -16,6 +16,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { dataCurta, reais } from '../lib/formato';
+import { useFila } from '../lib/FilaSefaz';
 import { motorOcr } from '../lib/ocr';
 import { PaginaSefazVisivel } from '../lib/PaginaSefazVisivel';
 import { RevisarCupom } from '../lib/RevisarCupom';
@@ -48,6 +49,7 @@ type Estado =
  */
 export default function LerPelaChave() {
   const db = useSQLiteContext();
+  const fila = useFila();
   const [estado, setEstado] = useState<Estado>({ tipo: 'escolher' });
 
   async function usarFoto(origem: 'camera' | 'galeria') {
@@ -86,10 +88,28 @@ export default function LerPelaChave() {
     }
   }
 
+  /** Abre a SEFAZ, a menos que o cupom já esteja salvo (não gasta consulta à toa). */
+  async function consultar(chave: string, url: string) {
+    const nota = await detalheNota(db, chave).catch(() => null);
+    if (!nota) {
+      setEstado({ tipo: 'sefaz', chave, url });
+      return;
+    }
+    setEstado({
+      tipo: 'pronto',
+      loja: nota.nomeEmitente ?? nota.lojaId,
+      data: nota.dataEmissao,
+      itens: nota.itens.length,
+      ...(nota.valorTotal !== null ? { total: nota.valorTotal } : {}),
+      resultado: 'repetida',
+    });
+  }
+
   async function aoReceberHtml(html: string, chave: string) {
     try {
       const nota = lerNotaDaPagina(html, chave);
       const resultado = await salvarNota(db, nota);
+      await fila.recarregar(); // se estava na fila, saiu
       setEstado({
         tipo: 'pronto',
         loja: nota.emitente.nome ?? nota.emitente.cnpj,
@@ -189,7 +209,7 @@ export default function LerPelaChave() {
   }
 
   if (estado.tipo === 'confirmar') {
-    return <ConfirmarChave estado={estado} aoMudar={setEstado} />;
+    return <ConfirmarChave estado={estado} aoMudar={setEstado} aoConsultar={consultar} />;
   }
 
   if (estado.tipo === 'sem-chave') {
@@ -231,9 +251,11 @@ export default function LerPelaChave() {
 function ConfirmarChave({
   estado,
   aoMudar,
+  aoConsultar,
 }: {
   estado: Extract<Estado, { tipo: 'confirmar' }>;
   aoMudar: (e: Estado) => void;
+  aoConsultar: (chave: string, url: string) => void;
 }) {
   const [digitos, setDigitos] = useState(estado.digitos);
   const somenteDigitos = digitos.replace(/\D/g, '');
@@ -261,7 +283,7 @@ function ConfirmarChave({
       </Text>
 
       {valida && url && Platform.OS !== 'web' && (
-        <Botao texto="Consultar na SEFAZ" onPress={() => aoMudar({ tipo: 'sefaz', chave: chave!.chave, url })} />
+        <Botao texto="Consultar na SEFAZ" onPress={() => aoConsultar(chave!.chave, url)} />
       )}
 
       {valida && url && Platform.OS === 'web' && (
